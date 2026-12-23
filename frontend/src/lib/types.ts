@@ -191,3 +191,37 @@ export interface LLMTestResult {
   latency_ms: number;
   message: string;
 }
+
+export interface AffinityProfile {
+  interactions: {
+    reads: number;
+    bookmarks: number;
+    notes: number;
+    upvotes: number;
+    downvotes: number;
+  };
+  top_tags: { tag: string; weight: number; count: number }[];
+  muted_tags: { tag: string; weight: number; count: number }[];
+  top_sources: { source_name: string; weight: number }[];
+  channel_affinity: {
+    slug: string;
+    name: string;
+    color: string;
+    score: number;
+    interactions: number;
+  }[];
+  prompt_context: string;
+}
+
+export interface SemanticSearchHit {
+  similarity: number;
+  item: FeedItem;
+}
+
+export interface WeeklyMarkdown {
+  filename: string;
+  period_days: number;
+  bookmarked_count: number;
+  high_signal_count: number;
+  markdown: string;
+}

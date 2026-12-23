@@ -19,6 +19,7 @@ import type { Channel, DailyDigest, FeedItem, Source, SyncStatus, SystemStats } 
 import { CommandPalette } from "./CommandPalette";
 import { CreateChannelModal } from "./CreateChannelModal";
 import { DigestBanner } from "./DigestBanner";
+import { InsightsStudio } from "./InsightsStudio";
 import { ItemCard } from "./ItemCard";
 import { PushStudio } from "./PushStudio";
 import { ReadingDrawer } from "./ReadingDrawer";
@@ -30,7 +31,7 @@ export function LoomApp() {
   const [activeView, setActiveView] = useState<NavView>({ type: "tapestry" });
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [density, setDensity] = useState<"editorial" | "compact">("editorial");
-  const [sortMode, setSortMode] = useState<"signal" | "latest">("signal");
+  const [sortMode, setSortMode] = useState<"signal" | "latest" | "personalized">("signal");
   const [minScore, setMinScore] = useState<number>(0);
 
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -97,6 +98,7 @@ export function LoomApp() {
     if (
       activeView.type === "sources" ||
       activeView.type === "push" ||
+      activeView.type === "insights" ||
       activeView.type === "settings"
     )
       return;
@@ -202,6 +204,7 @@ export function LoomApp() {
       if (
         activeView.type === "sources" ||
         activeView.type === "push" ||
+        activeView.type === "insights" ||
         activeView.type === "settings" ||
         items.length === 0
       )
@@ -316,11 +319,14 @@ export function LoomApp() {
               ? "丝线数据源"
               : activeView.type === "push"
                 ? "推送编排"
-                : "引擎与系统设置";
+                : activeView.type === "insights"
+                  ? "洞察与知识周报"
+                  : "引擎与系统设置";
 
   const isFeedView =
     activeView.type !== "sources" &&
     activeView.type !== "push" &&
+    activeView.type !== "insights" &&
     activeView.type !== "settings";
   const progressPct =
     syncStatus && syncStatus.total > 0
@@ -521,6 +527,8 @@ export function LoomApp() {
             />
           ) : activeView.type === "push" ? (
             <PushStudio channels={channels} />
+          ) : activeView.type === "insights" ? (
+            <InsightsStudio />
           ) : activeView.type === "settings" ? (
             <SettingsStudio
               onUpdated={async () => {
@@ -551,7 +559,17 @@ export function LoomApp() {
                           : "text-[var(--loom-text-muted)] hover:text-[var(--loom-text)]"
                       }`}
                     >
-                      按信噪比排序
+                      按信噪比
+                    </button>
+                    <button
+                      onClick={() => setSortMode("personalized")}
+                      className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${
+                        sortMode === "personalized"
+                          ? "bg-[var(--loom-surface)] text-indigo-400 border border-indigo-500/35"
+                          : "text-[var(--loom-text-muted)] hover:text-[var(--loom-text)]"
+                      }`}
+                    >
+                      为你推荐
                     </button>
                     <button
                       onClick={() => setSortMode("latest")}
@@ -561,7 +579,7 @@ export function LoomApp() {
                           : "text-[var(--loom-text-muted)] hover:text-[var(--loom-text)]"
                       }`}
                     >
-                      按最新时间
+                      按时间
                     </button>
                     <button
                       onClick={handleMarkAllRead}
@@ -670,6 +688,7 @@ export function LoomApp() {
       <ReadingDrawer
         item={selectedItem}
         onClose={() => setSelectedItem(null)}
+        onSelectRelated={handleOpenItem}
         onReweave={handleReweave}
         onSaveAction={handleUpdateAction}
       />

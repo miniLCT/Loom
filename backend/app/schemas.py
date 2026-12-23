@@ -301,3 +301,44 @@ class LLMTestOut(BaseModel):
     model: str
     latency_ms: int
     message: str
+
+
+class TagAffinityOut(BaseModel):
+    tag: str
+    weight: float
+    count: int
+
+
+class SourceAffinityOut(BaseModel):
+    source_name: str
+    weight: float
+
+
+class ChannelAffinityOut(BaseModel):
+    slug: str
+    name: str
+    color: str
+    score: float
+    interactions: int
+
+
+class AffinityProfileOut(BaseModel):
+    interactions: dict[str, int]
+    top_tags: list[TagAffinityOut]
+    muted_tags: list[TagAffinityOut]
+    top_sources: list[SourceAffinityOut]
+    channel_affinity: list[ChannelAffinityOut]
+    prompt_context: str
+
+
+class SemanticSearchHitOut(BaseModel):
+    similarity: float
+    item: ItemOut
+
+
+class WeeklyMarkdownOut(BaseModel):
+    filename: str
+    period_days: int
+    bookmarked_count: int
+    high_signal_count: int
+    markdown: str

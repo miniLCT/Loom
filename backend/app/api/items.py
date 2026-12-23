@@ -9,10 +9,13 @@ from app.schemas import (
     ItemListOut,
     ItemOut,
     MarkAllReadOut,
+    SemanticSearchHitOut,
     UserActionOut,
     UserActionUpdate,
 )
+from app.services.affinity import affinity_service
 from app.services.ingestion import ingestion_service
+from app.services.semantic import rank_semantic_matches
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -55,7 +58,7 @@ async def list_items(
     bookmarked_only: bool = False,
     unread_only: bool = False,
     q: str | None = None,
-    sort: str = Query(default="signal", pattern=r"^(signal|latest)$"),
+    sort: str = Query(default="signal", pattern=r"^(signal|latest|personalized)$"),
     limit: int = Query(default=40, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -92,10 +95,28 @@ async def list_items(
 
     if sort == "latest":
         base = base.order_by(desc(Item.published_at))
+        rows = (await db.execute(base.offset(offset).limit(limit))).all()
+    elif sort == "personalized":
+        profile = await affinity_service.compute_profile(db)
+        candidate_rows = (
+            await db.execute(base.order_by(desc(Item.published_at)).limit(250))
+        ).all()
+        candidate_rows.sort(
+            key=lambda r: (
+                affinity_service.personalized_score(
+                    r[3].signal_score if r[3] else 65,
+                    (r[3].tags if r[3] else []) or [],
+                    r[1].name,
+                    profile,
+                ),
+                r[0].published_at,
+            ),
+            reverse=True,
+        )
+        rows = candidate_rows[offset : offset + limit]
     else:
         base = base.order_by(desc(Enrichment.signal_score), desc(Item.published_at))
-
-    rows = (await db.execute(base.offset(offset).limit(limit))).all()
+        rows = (await db.execute(base.offset(offset).limit(limit))).all()
 
     # Cluster counts for visible keys
     cluster_keys = [r[0].cluster_key for r in rows if r[0].cluster_key]
@@ -163,6 +184,68 @@ async def reweave_item(item_id: str, db: AsyncSession = Depends(get_db)) -> Item
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return await get_item(item_id, db)
+
+
+@router.get("/{item_id}/related", response_model=list[SemanticSearchHitOut])
+async def get_related_items(
+    item_id: str,
+    limit: int = Query(default=5, ge=1, le=10),
+    db: AsyncSession = Depends(get_db),
+) -> list[SemanticSearchHitOut]:
+    target = (
+        await db.execute(
+            select(Item, Enrichment)
+            .outerjoin(Enrichment, Enrichment.item_id == Item.id)
+            .where(Item.id == item_id)
+        )
+    ).one_or_none()
+    if not target:
+        raise HTTPException(status_code=404, detail="Item not found")
+
+    t_item, t_enrich = target
+    query_text = " ".join(
+        [
+            t_item.title or "",
+            (t_enrich.title_zh if t_enrich else "") or "",
+            (t_enrich.tldr if t_enrich else "") or "",
+            " ".join((t_enrich.tags if t_enrich else []) or []),
+        ]
+    )
+
+    candidates = (
+        await db.execute(
+            select(Item, Source, Channel, Enrichment, UserAction)
+            .join(Source, Source.id == Item.source_id)
+            .join(Channel, Channel.id == Item.channel_id)
+            .outerjoin(Enrichment, Enrichment.item_id == Item.id)
+            .outerjoin(UserAction, UserAction.item_id == Item.id)
+            .where(Item.id != item_id)
+            .order_by(desc(Item.published_at))
+            .limit(200)
+        )
+    ).all()
+
+    by_id = {}
+    corpus = []
+    for row in candidates:
+        it, src, ch, enr, act = row
+        by_id[it.id] = row
+        txt = " ".join(
+            [
+                it.title or "",
+                (enr.title_zh if enr else "") or "",
+                (enr.tldr if enr else "") or "",
+                " ".join((enr.tags if enr else []) or []),
+            ]
+        )
+        corpus.append((it.id, txt))
+
+    ranked = rank_semantic_matches(query_text, corpus, min_score=0.12, limit=limit)
+    return [
+        SemanticSearchHitOut(similarity=sim, item=_to_item_out(*by_id[rid]))
+        for rid, sim in ranked
+        if rid in by_id
+    ]
 
 
 @router.get("/{item_id}", response_model=ItemOut)

@@ -6,6 +6,7 @@ import {
   Check,
   Clock,
   ExternalLink,
+  Layers,
   ListChecks,
   RefreshCw,
   Save,
@@ -15,12 +16,14 @@ import {
   Waypoints,
   X,
 } from "lucide-react";
-import type { FeedItem } from "@/lib/types";
+import { api } from "@/lib/api";
+import type { FeedItem, SemanticSearchHit } from "@/lib/types";
 import { formatRelativeTime, getScoreStyle, getSentimentBadge } from "@/lib/utils";
 
 interface ReadingDrawerProps {
   item: FeedItem | null;
   onClose: () => void;
+  onSelectRelated?: (item: FeedItem) => void;
   onReweave?: (itemId: string) => Promise<void>;
   onSaveAction: (
     itemId: string,
@@ -33,15 +36,30 @@ interface ReadingDrawerProps {
   ) => Promise<void>;
 }
 
-export function ReadingDrawer({ item, onClose, onReweave, onSaveAction }: ReadingDrawerProps) {
+export function ReadingDrawer({
+  item,
+  onClose,
+  onSelectRelated,
+  onReweave,
+  onSaveAction,
+}: ReadingDrawerProps) {
   const [note, setNote] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [reweaving, setReweaving] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
+  const [related, setRelated] = useState<SemanticSearchHit[]>([]);
 
   useEffect(() => {
     setNote(item?.user_action.personal_note || "");
     setSavedFlag(false);
+    if (!item?.id) {
+      setRelated([]);
+      return;
+    }
+    api
+      .getRelatedItems(item.id)
+      .then(setRelated)
+      .catch(() => setRelated([]));
   }, [item?.id, item?.user_action.personal_note]);
 
   useEffect(() => {
@@ -223,6 +241,37 @@ export function ReadingDrawer({ item, onClose, onReweave, onSaveAction }: Readin
               <p className="text-[13.5px] leading-relaxed text-[var(--loom-text-secondary)]">
                 {item.enrichment.cross_domain_insight}
               </p>
+            </div>
+          )}
+
+          {/* Related / Cross-Source Coverage */}
+          {related.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--loom-text-muted)] flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                多源对比 & 相关脉络 ({related.length})
+              </h3>
+              <div className="space-y-1.5">
+                {related.map(({ item: rel, similarity }) => (
+                  <button
+                    key={rel.id}
+                    onClick={() => onSelectRelated && onSelectRelated(rel)}
+                    className="w-full text-left rounded-xl border border-[var(--loom-border)] bg-[var(--loom-bg)]/55 hover:bg-[var(--loom-surface-hover)] hover:border-[var(--loom-border-strong)] px-3.5 py-2.5 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] font-medium text-[var(--loom-text)] line-clamp-1">
+                        {rel.enrichment?.title_zh || rel.title}
+                      </span>
+                      <span className="font-mono-num text-[10.5px] text-indigo-400 shrink-0">
+                        关联 {Math.round(similarity * 100)}%
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--loom-text-muted)] mt-0.5">
+                      {rel.channel_name} · {rel.source_name}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

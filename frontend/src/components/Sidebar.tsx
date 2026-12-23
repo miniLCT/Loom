@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   BellRing,
   Bookmark,
   Brain,
@@ -26,6 +27,7 @@ export type NavView =
   | { type: "channel"; slug: string }
   | { type: "sources" }
   | { type: "push" }
+  | { type: "insights" }
   | { type: "settings" };
 
 function ChannelIcon({ name, color }: { name: string; color: string }) {
@@ -247,6 +249,15 @@ export function Sidebar({
             <span className="flex items-center gap-2.5">
               <BellRing className="w-4 h-4" />
               推送编排
+            </span>
+          </button>
+          <button
+            onClick={() => onSelectView({ type: "insights" })}
+            className={navBtnClass(activeView.type === "insights")}
+          >
+            <span className="flex items-center gap-2.5">
+              <BarChart3 className="w-4 h-4 text-sky-400" />
+              洞察与周报
             </span>
           </button>
           <button

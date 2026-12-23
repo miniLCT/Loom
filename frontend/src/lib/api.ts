@@ -1,4 +1,5 @@
 import type {
+  AffinityProfile,
   Channel,
   DailyDigest,
   FeedItem,
@@ -8,11 +9,13 @@ import type {
   PushPreview,
   PushRule,
   RuntimeSettings,
+  SemanticSearchHit,
   Source,
   SyncResult,
   SyncStatus,
   SystemStats,
   UserAction,
+  WeeklyMarkdown,
 } from "./types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -95,7 +98,7 @@ export const api = {
     bookmarked_only?: boolean;
     unread_only?: boolean;
     q?: string;
-    sort?: "signal" | "latest";
+    sort?: "signal" | "latest" | "personalized";
     limit?: number;
   }) => {
     const qs = new URLSearchParams();
@@ -109,6 +112,8 @@ export const api = {
     return request<ItemListResponse>(`/api/v1/items?${qs.toString()}`);
   },
   getItem: (itemId: string) => request<FeedItem>(`/api/v1/items/${itemId}`),
+  getRelatedItems: (itemId: string) =>
+    request<SemanticSearchHit[]>(`/api/v1/items/${itemId}/related`),
   reweaveItem: (itemId: string) =>
     request<FeedItem>(`/api/v1/items/${itemId}/reweave`, { method: "POST" }),
   reweaveRecent: (limit = 8) =>
@@ -166,4 +171,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   testLLM: () => request<LLMTestResult>("/api/v1/settings/test-llm", { method: "POST" }),
+
+  getAffinityProfile: () => request<AffinityProfile>("/api/v1/insights/profile"),
+  semanticSearch: (q: string, limit = 10) =>
+    request<SemanticSearchHit[]>(
+      `/api/v1/insights/search?q=${encodeURIComponent(q)}&limit=${limit}`
+    ),
+  getWeeklyMarkdown: (days = 7) =>
+    request<WeeklyMarkdown>(`/api/v1/insights/weekly-markdown?days=${days}`),
 };
