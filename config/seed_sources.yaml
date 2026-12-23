@@ -1,0 +1,174 @@
+# Loom 初始频道与数据源声明式配置
+# 未来新增「游戏」「滑雪」等兴趣频道，只需仿照以下结构追加，无需修改核心代码。
+
+channels:
+  - slug: ai-reasoning
+    name: AI & 推理
+    description: 大语言模型、深度推理、论文前沿与 AI 实验室动态
+    color: "#818CF8"   # Electric Indigo
+    icon: "brain"
+    mode_group: focus
+    sort_order: 1
+
+  - slug: tech
+    name: 前沿科技
+    description: 硅谷工程动态、开源趋势、硬件算力与开发者社区
+    color: "#38BDF8"   # Cyan Slate
+    icon: "cpu"
+    mode_group: focus
+    sort_order: 2
+
+  - slug: finance
+    name: 金融 & 宏观
+    description: 全球宏观政策、美股科技财报、资本动向与市场情绪
+    color: "#F59E0B"   # Warm Amber
+    icon: "trending-up"
+    mode_group: focus
+    sort_order: 3
+
+  - slug: crypto
+    name: Crypto & Web3
+    description: 链上协议异动、TVL 变化、加密市场研报与行业快讯
+    color: "#C084FC"   # Violet Pulse
+    icon: "coins"
+    mode_group: focus
+    sort_order: 4
+
+  # --- 未来兴趣扩展模板（取消注释即可启用） ---
+  # - slug: gaming
+  #   name: 游戏世界
+  #   description: 独立游戏、主机大作评测、Steam 趋势与行业动态
+  #   color: "#FB7185"
+  #   icon: "gamepad-2"
+  #   mode_group: leisure
+  #   sort_order: 5
+  #
+  # - slug: skiing
+  #   name: 滑雪 & 户外
+  #   description: 雪场粉雪预报、滑雪装备评测与路线攻略
+  #   color: "#67E8F9"
+  #   icon: "mountain-snow"
+  #   mode_group: leisure
+  #   sort_order: 6
+
+sources:
+  # ===== AI & 推理 =====
+  - channel_slug: ai-reasoning
+    name: Hugging Face Daily Papers
+    adapter_type: huggingface
+    poll_interval_sec: 3600
+    weight: 1.25
+    config:
+      limit: 12
+
+  - channel_slug: ai-reasoning
+    name: arXiv AI & Reasoning (cs.AI / cs.CL)
+    adapter_type: arxiv
+    poll_interval_sec: 3600
+    weight: 1.15
+    config:
+      query: "(cat:cs.AI OR cat:cs.CL) AND (reasoning OR LLM OR agent OR inference)"
+      max_results: 12
+
+  - channel_slug: ai-reasoning
+    name: OpenAI News
+    adapter_type: rss
+    poll_interval_sec: 1800
+    weight: 1.3
+    config:
+      url: "https://openai.com/news/rss.xml"
+      limit: 10
+
+  - channel_slug: ai-reasoning
+    name: DeepMind Blog
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.25
+    config:
+      url: "https://deepmind.google/blog/rss.xml"
+      limit: 8
+
+  # ===== 前沿科技 =====
+  - channel_slug: tech
+    name: Hacker News Top
+    adapter_type: hackernews
+    poll_interval_sec: 1200
+    weight: 1.2
+    config:
+      min_score: 120
+      limit: 15
+
+  - channel_slug: tech
+    name: Techmeme
+    adapter_type: rss
+    poll_interval_sec: 1800
+    weight: 1.15
+    config:
+      url: "https://www.techmeme.com/feed.xml"
+      limit: 12
+
+  - channel_slug: tech
+    name: Lobsters Hot
+    adapter_type: rss
+    poll_interval_sec: 2400
+    weight: 1.05
+    config:
+      url: "https://lobste.rs/rss"
+      limit: 10
+
+  # ===== 金融 & 宏观 =====
+  - channel_slug: finance
+    name: CNBC Technology & Markets
+    adapter_type: rss
+    poll_interval_sec: 1800
+    weight: 1.1
+    config:
+      url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"
+      limit: 10
+
+  - channel_slug: finance
+    name: Financial Times Tech
+    adapter_type: rss
+    poll_interval_sec: 2400
+    weight: 1.2
+    config:
+      url: "https://www.ft.com/technology?format=rss"
+      limit: 10
+
+  - channel_slug: finance
+    name: FRED Macro Releases
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.15
+    config:
+      url: "https://fredblog.stlouisfed.org/feed/"
+      limit: 8
+
+  # ===== Crypto & Web3 =====
+  - channel_slug: crypto
+    name: DeFiLlama Top Movers
+    adapter_type: defillama
+    poll_interval_sec: 1800
+    weight: 1.2
+    config:
+      min_tvl_usd: 50000000
+      min_abs_change_1d: 6.0
+      limit: 8
+
+  - channel_slug: crypto
+    name: CoinDesk Headlines
+    adapter_type: rss
+    poll_interval_sec: 1500
+    weight: 1.1
+    config:
+      url: "https://www.coindesk.com/arc/outboundfeeds/rss/"
+      limit: 10
+
+  - channel_slug: crypto
+    name: The Block News
+    adapter_type: rss
+    poll_interval_sec: 1800
+    weight: 1.15
+    config:
+      url: "https://www.theblock.co/rss.xml"
+      limit: 10

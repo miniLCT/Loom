@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --loom-bg: #faf9f5;
+  --loom-surface: #ffffff;
+  --loom-surface-hover: #f4f2ec;
+  --loom-elevated: #f2f0ea;
+  --loom-border: rgba(24, 24, 27, 0.09);
+  --loom-border-strong: rgba(24, 24, 27, 0.16);
+  --loom-text: #18181b;
+  --loom-text-secondary: #52525b;
+  --loom-text-muted: #71717a;
+  --loom-accent: #4f46e5;
+  --loom-glow: radial-gradient(600px circle at 20% 0%, rgba(79, 70, 229, 0.07), transparent 65%);
+}
+
+html.dark {
+  --loom-bg: #090a0f;
+  --loom-surface: #11131a;
+  --loom-surface-hover: #171a24;
+  --loom-elevated: #161923;
+  --loom-border: rgba(255, 255, 255, 0.075);
+  --loom-border-strong: rgba(255, 255, 255, 0.14);
+  --loom-text: #f1f3f8;
+  --loom-text-secondary: #a1a8bc;
+  --loom-text-muted: #6c7389;
+  --loom-accent: #818cf8;
+  --loom-glow: radial-gradient(720px circle at 22% -10%, rgba(129, 140, 248, 0.11), transparent 62%);
+}
+
+body {
+  background-color: var(--loom-bg);
+  background-image: var(--loom-glow);
+  background-attachment: fixed;
+  color: var(--loom-text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle editorial weave pattern overlay for hero digest */
+.loom-weave-bg {
+  background-image:
+    linear-gradient(to right, var(--loom-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--loom-border) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Custom hairline scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--loom-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--loom-text-muted);
+}
