@@ -105,7 +105,7 @@ export interface DailyDigest {
 export interface PushRule {
   id: string;
   name: string;
-  notifier_type: "telegram" | "feishu" | "webhook";
+  notifier_type: "telegram" | "feishu" | "email" | "webhook";
   notifier_config: Record<string, unknown>;
   trigger_type: "realtime" | "daily_digest";
   schedule_time: string;
@@ -167,4 +167,27 @@ export interface SyncStatus {
   skipped_items: number;
   errors_count: number;
   last_finished_at: string | null;
+}
+
+export interface RuntimeSettings {
+  llm_base_url: string;
+  llm_api_key_masked: string;
+  llm_enabled: boolean;
+  llm_model: string;
+  custom_focus_prompt: string;
+  telegram_bot_token_masked: string;
+  telegram_chat_id: string;
+  feishu_webhook_url: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  smtp_password_masked: string;
+  smtp_to: string;
+}
+
+export interface LLMTestResult {
+  ok: boolean;
+  model: string;
+  latency_ms: number;
+  message: string;
 }

@@ -9,6 +9,7 @@ from app.config import settings
 from app.database import async_session_factory, init_db
 from app.seed import seed_initial_data
 from app.services.digest import digest_service
+from app.services.runtime_settings import runtime_settings_service
 from app.services.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Loom backend (%s)...", settings.app_env)
     await init_db()
     async with async_session_factory() as db:
+        await runtime_settings_service.load(db)
         await seed_initial_data(db)
         await digest_service.get_or_generate_today(db, force_refresh=False)
     start_scheduler()

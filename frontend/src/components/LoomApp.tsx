@@ -22,6 +22,7 @@ import { DigestBanner } from "./DigestBanner";
 import { ItemCard } from "./ItemCard";
 import { PushStudio } from "./PushStudio";
 import { ReadingDrawer } from "./ReadingDrawer";
+import { SettingsStudio } from "./SettingsStudio";
 import { type NavView, Sidebar } from "./Sidebar";
 import { SourcesStudio } from "./SourcesStudio";
 
@@ -93,7 +94,12 @@ export function LoomApp() {
   }, []);
 
   const loadFeed = useCallback(async () => {
-    if (activeView.type === "sources" || activeView.type === "push") return;
+    if (
+      activeView.type === "sources" ||
+      activeView.type === "push" ||
+      activeView.type === "settings"
+    )
+      return;
     setLoadingFeed(true);
     try {
       const res = await api.listItems({
@@ -193,7 +199,13 @@ export function LoomApp() {
         return;
       }
 
-      if (activeView.type === "sources" || activeView.type === "push" || items.length === 0) return;
+      if (
+        activeView.type === "sources" ||
+        activeView.type === "push" ||
+        activeView.type === "settings" ||
+        items.length === 0
+      )
+        return;
 
       if (key === "j") {
         e.preventDefault();
@@ -302,9 +314,14 @@ export function LoomApp() {
             ? activeChannel?.name || activeView.slug
             : activeView.type === "sources"
               ? "丝线数据源"
-              : "推送编排";
+              : activeView.type === "push"
+                ? "推送编排"
+                : "引擎与系统设置";
 
-  const isFeedView = activeView.type !== "sources" && activeView.type !== "push";
+  const isFeedView =
+    activeView.type !== "sources" &&
+    activeView.type !== "push" &&
+    activeView.type !== "settings";
   const progressPct =
     syncStatus && syncStatus.total > 0
       ? Math.min(100, Math.round((syncStatus.completed / syncStatus.total) * 100))
@@ -504,6 +521,12 @@ export function LoomApp() {
             />
           ) : activeView.type === "push" ? (
             <PushStudio channels={channels} />
+          ) : activeView.type === "settings" ? (
+            <SettingsStudio
+              onUpdated={async () => {
+                await Promise.all([loadMeta(), loadFeed(), loadDigest(true)]);
+              }}
+            />
           ) : (
             <>
               {/* Hero Morning Digest on Tapestry View */}

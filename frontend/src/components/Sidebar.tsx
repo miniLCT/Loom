@@ -12,6 +12,7 @@ import {
   MountainSnow,
   Plus,
   Radio,
+  Settings,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -24,7 +25,8 @@ export type NavView =
   | { type: "library" }
   | { type: "channel"; slug: string }
   | { type: "sources" }
-  | { type: "push" };
+  | { type: "push" }
+  | { type: "settings" };
 
 function ChannelIcon({ name, color }: { name: string; color: string }) {
   const props = { className: "w-4 h-4 shrink-0", style: { color } };
@@ -247,12 +249,24 @@ export function Sidebar({
               推送编排
             </span>
           </button>
+          <button
+            onClick={() => onSelectView({ type: "settings" })}
+            className={navBtnClass(activeView.type === "settings")}
+          >
+            <span className="flex items-center gap-2.5">
+              <Settings className="w-4 h-4" />
+              系统设置
+            </span>
+          </button>
         </div>
       </div>
 
       {/* Bottom Engine Status */}
       <div className="p-3.5 border-t border-[var(--loom-border)]">
-        <div className="rounded-lg bg-[var(--loom-elevated)] border border-[var(--loom-border)] px-3 py-2.5">
+        <button
+          onClick={() => onSelectView({ type: "settings" })}
+          className="w-full text-left rounded-lg bg-[var(--loom-elevated)] hover:bg-[var(--loom-surface-hover)] border border-[var(--loom-border)] px-3 py-2.5 transition-colors cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-[var(--loom-text-secondary)]">
               AI Weave 引擎
@@ -264,9 +278,9 @@ export function Sidebar({
             />
           </div>
           <p className="text-[11px] font-mono-num text-[var(--loom-text-muted)] truncate mt-1">
-            {stats?.llm_model || "连接引擎中..."}
+            {stats?.llm_model || "点击配置 LLM Key..."}
           </p>
-        </div>
+        </button>
       </div>
     </aside>
   );

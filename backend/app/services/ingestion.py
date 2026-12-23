@@ -12,6 +12,7 @@ from app.adapters.extractor import extract_article_text
 from app.config import settings
 from app.database import async_session_factory
 from app.models import Channel, Enrichment, Item, Source, UserAction
+from app.services.push import push_service
 from app.weave import weave_engine
 
 logger = logging.getLogger(__name__)
@@ -164,6 +165,11 @@ class IngestionService:
                 item.weave_status = "done" if woven.used_llm else "fallback"
                 db.add(enrichment)
                 db.add(UserAction(item_id=item.id))
+                await db.flush()
+                if enrichment.signal_score >= 80:
+                    await push_service.dispatch_realtime_alerts(
+                        db, item=item, enrichment=enrichment, channel=channel, source=source
+                    )
                 new_count += 1
 
             await db.commit()
@@ -223,6 +229,15 @@ class IngestionService:
 
         await db.commit()
         return item
+
+    async def reweave_recent(self, db: AsyncSession, limit: int = 8) -> int:
+        res = await db.execute(select(Item.id).order_by(Item.published_at.desc()).limit(limit))
+        ids = list(res.scalars().all())
+        count = 0
+        for iid in ids:
+            await self.reweave_item(db, iid)
+            count += 1
+        return count
 
     async def sync_all_enabled(self, *, force: bool = False) -> dict:
         async with async_session_factory() as db:

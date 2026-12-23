@@ -22,9 +22,11 @@ export function PushStudio({ channels }: PushStudioProps) {
 
   // Add rule state
   const [name, setName] = useState("");
-  const [notifierType, setNotifierType] = useState<"feishu" | "telegram" | "webhook">("feishu");
+  const [notifierType, setNotifierType] = useState<"feishu" | "telegram" | "email" | "webhook">("feishu");
+  const [triggerType, setTriggerType] = useState<"daily_digest" | "realtime">("daily_digest");
   const [scheduleTime, setScheduleTime] = useState("08:30");
   const [minScore, setMinScore] = useState(80);
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [targetEndpoint, setTargetEndpoint] = useState("");
 
   const notify = (msg: string) => {
@@ -81,23 +83,31 @@ export function PushStudio({ channels }: PushStudioProps) {
         ? { webhook_url: targetEndpoint.trim() }
         : notifierType === "telegram"
           ? { chat_id: targetEndpoint.trim() }
-          : { url: targetEndpoint.trim() };
+          : notifierType === "email"
+            ? { to_email: targetEndpoint.trim() }
+            : { url: targetEndpoint.trim() };
     const created = await api.createPushRule({
       name: name.trim(),
       notifier_type: notifierType,
       notifier_config: cfg,
-      trigger_type: "daily_digest",
+      trigger_type: triggerType,
       schedule_time: scheduleTime,
-      channel_slugs: [],
+      channel_slugs: selectedSlugs,
       min_signal_score: minScore,
-      max_items: 6,
+      max_items: triggerType === "realtime" ? 3 : 6,
     });
     setName("");
     setTargetEndpoint("");
+    setSelectedSlugs([]);
     setShowAdd(false);
     await loadAll();
     setSelectedRuleId(created.id);
     notify(`推送规则「${created.name}」已创建`);
+  };
+
+  const handleToggleRule = async (rule: PushRule) => {
+    await api.updatePushRule(rule.id, { enabled: !rule.enabled });
+    await loadAll();
   };
 
   const handleDeleteRule = async (id: string) => {
@@ -163,15 +173,30 @@ export function PushStudio({ channels }: PushStudioProps) {
                       <span>· 分数 ≥ {rule.min_signal_score}</span>
                     </div>
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteRule(rule.id);
-                    }}
-                    className="p-1 rounded text-[var(--loom-text-muted)] hover:text-rose-400 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleRule(rule);
+                      }}
+                      className={`px-2 py-0.5 rounded-md text-[11px] border cursor-pointer ${
+                        rule.enabled
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                          : "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+                      }`}
+                    >
+                      {rule.enabled ? "运行中" : "已暂停"}
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteRule(rule.id);
+                      }}
+                      className="p-1 rounded text-[var(--loom-text-muted)] hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-3.5 flex items-center gap-2">
@@ -295,29 +320,48 @@ export function PushStudio({ channels }: PushStudioProps) {
                 className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-3 py-2 text-[13px] text-[var(--loom-text)]"
               />
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">通道</label>
+                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">推送通道</label>
                 <select
                   value={notifierType}
-                  onChange={(e) => setNotifierType(e.target.value as "feishu" | "telegram" | "webhook")}
+                  onChange={(e) =>
+                    setNotifierType(e.target.value as "feishu" | "telegram" | "email" | "webhook")
+                  }
                   className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-2.5 py-2 text-[12.5px] text-[var(--loom-text)]"
                 >
                   <option value="feishu">飞书卡片</option>
-                  <option value="telegram">Telegram</option>
-                  <option value="webhook">Webhook</option>
+                  <option value="telegram">Telegram Bot</option>
+                  <option value="email">HTML 邮件日报</option>
+                  <option value="webhook">通用 Webhook</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">推送时间</label>
+                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">触发模式</label>
+                <select
+                  value={triggerType}
+                  onChange={(e) => setTriggerType(e.target.value as "daily_digest" | "realtime")}
+                  className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-2.5 py-2 text-[12.5px] text-[var(--loom-text)]"
+                >
+                  <option value="daily_digest">定时织锦日报</option>
+                  <option value="realtime">高分突发实时提醒</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">
+                  {triggerType === "daily_digest" ? "每日推送时间 (HH:MM)" : "突发模式（实时监测）"}
+                </label>
                 <input
+                  disabled={triggerType === "realtime"}
                   value={scheduleTime}
                   onChange={(e) => setScheduleTime(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-2.5 py-2 text-[12.5px] font-mono-num text-[var(--loom-text)]"
+                  className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-2.5 py-2 text-[12.5px] font-mono-num text-[var(--loom-text)] disabled:opacity-45"
                 />
               </div>
               <div>
-                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">最低分数</label>
+                <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">最低信噪比分数</label>
                 <input
                   type="number"
                   min={0}
@@ -330,12 +374,50 @@ export function PushStudio({ channels }: PushStudioProps) {
             </div>
             <div>
               <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">
-                {notifierType === "telegram" ? "Telegram Chat ID（可选，留空读取 .env）" : "Webhook URL（可选，留空读取 .env）"}
+                限定频道（不选则聚合全部频道）
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {channels.map((ch) => {
+                  const picked = selectedSlugs.includes(ch.slug);
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedSlugs((prev) =>
+                          picked ? prev.filter((s) => s !== ch.slug) : [...prev, ch.slug]
+                        )
+                      }
+                      className={`px-2 py-1 rounded-lg text-[11.5px] border transition-colors cursor-pointer ${
+                        picked
+                          ? "bg-indigo-500/20 border-indigo-500/45 text-indigo-300"
+                          : "bg-[var(--loom-bg)] border-[var(--loom-border)] text-[var(--loom-text-secondary)]"
+                      }`}
+                    >
+                      {ch.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">
+                {notifierType === "telegram"
+                  ? "Telegram Chat ID（留空使用系统设置）"
+                  : notifierType === "email"
+                    ? "收件邮箱（留空使用系统设置）"
+                    : "Webhook URL（留空使用系统设置）"}
               </label>
               <input
                 value={targetEndpoint}
                 onChange={(e) => setTargetEndpoint(e.target.value)}
-                placeholder={notifierType === "telegram" ? "-100123456789" : "https://open.feishu.cn/open-apis/bot/v2/hook/..."}
+                placeholder={
+                  notifierType === "telegram"
+                    ? "-100123456789"
+                    : notifierType === "email"
+                      ? "920861971@qq.com"
+                      : "https://open.feishu.cn/open-apis/bot/v2/hook/..."
+                }
                 className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-3 py-2 text-[12.5px] font-mono-num text-[var(--loom-text)]"
               />
             </div>

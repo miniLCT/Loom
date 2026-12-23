@@ -3,9 +3,11 @@ import type {
   DailyDigest,
   FeedItem,
   ItemListResponse,
+  LLMTestResult,
   PushLog,
   PushPreview,
   PushRule,
+  RuntimeSettings,
   Source,
   SyncResult,
   SyncStatus,
@@ -109,6 +111,10 @@ export const api = {
   getItem: (itemId: string) => request<FeedItem>(`/api/v1/items/${itemId}`),
   reweaveItem: (itemId: string) =>
     request<FeedItem>(`/api/v1/items/${itemId}/reweave`, { method: "POST" }),
+  reweaveRecent: (limit = 8) =>
+    request<{ updated_count: number }>(`/api/v1/items/reweave-recent?limit=${limit}`, {
+      method: "POST",
+    }),
   markAllRead: (channelSlug?: string) =>
     request<{ updated_count: number }>(
       `/api/v1/items/mark-all-read${channelSlug ? `?channel_slug=${encodeURIComponent(channelSlug)}` : ""}`,
@@ -152,4 +158,12 @@ export const api = {
       method: "POST",
     }),
   recentPushLogs: () => request<PushLog[]>("/api/v1/push-rules/logs/recent"),
+
+  getSettings: () => request<RuntimeSettings>("/api/v1/settings"),
+  updateSettings: (payload: Record<string, unknown>) =>
+    request<RuntimeSettings>("/api/v1/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  testLLM: () => request<LLMTestResult>("/api/v1/settings/test-llm", { method: "POST" }),
 };

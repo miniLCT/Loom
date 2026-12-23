@@ -32,7 +32,9 @@ async def _scheduled_sync_job() -> None:
 
 
 async def _scheduled_push_tick() -> None:
-    now_hhmm = datetime.now().strftime("%H:%M")
+    now_local = datetime.now()
+    now_hhmm = now_local.strftime("%H:%M")
+    today_str = now_local.strftime("%Y-%m-%d")
     async with async_session_factory() as db:
         res = await db.execute(
             select(PushRule).where(
@@ -43,6 +45,8 @@ async def _scheduled_push_tick() -> None:
         )
         rules = list(res.scalars().all())
         for rule in rules:
+            if rule.last_triggered_at and rule.last_triggered_at.strftime("%Y-%m-%d") == today_str:
+                continue
             await push_service.execute_rule(db, rule, dry_run=False)
 
 

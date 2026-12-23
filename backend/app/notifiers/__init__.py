@@ -1,4 +1,5 @@
 from app.notifiers.base import BaseNotifier
+from app.notifiers.email import EmailNotifier
 from app.notifiers.feishu import FeishuNotifier
 from app.notifiers.telegram import TelegramNotifier
 from app.notifiers.webhook import WebhookNotifier
@@ -24,4 +25,5 @@ class NotifierRegistry:
 notifier_registry = NotifierRegistry()
 notifier_registry.register(TelegramNotifier())
 notifier_registry.register(FeishuNotifier())
+notifier_registry.register(EmailNotifier())
 notifier_registry.register(WebhookNotifier())

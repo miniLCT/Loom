@@ -216,3 +216,29 @@ class PushLog(Base):
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     rule: Mapped["PushRule"] = relationship("PushRule", back_populates="logs")
+
+
+class PushDelivery(Base):
+    """Deduplication ledger so realtime alerts never send the same item twice per rule."""
+
+    __tablename__ = "push_deliveries"
+    __table_args__ = (UniqueConstraint("rule_id", "item_id", name="uq_push_delivery_rule_item"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    rule_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("push_rules.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    item_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("items.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    delivered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class AppSetting(Base):
+    """Runtime key-value configuration persisted in DB (overrides .env without restart)."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)

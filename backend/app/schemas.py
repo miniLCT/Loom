@@ -190,7 +190,7 @@ class DailyDigestOut(BaseModel):
 # ---------- Push Rules ----------
 class PushRuleCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=140)
-    notifier_type: str = Field(..., pattern=r"^(telegram|feishu|webhook)$")
+    notifier_type: str = Field(..., pattern=r"^(telegram|feishu|email|webhook)$")
     notifier_config: dict[str, Any] = Field(default_factory=dict)
     trigger_type: str = Field(default="daily_digest", pattern=r"^(realtime|daily_digest)$")
     schedule_time: str = Field(default="08:30", pattern=r"^\d{2}:\d{2}$")
@@ -263,3 +263,41 @@ class SystemStatsOut(BaseModel):
     llm_model: str
     available_adapters: list[str]
     available_notifiers: list[str]
+
+
+class RuntimeSettingsOut(BaseModel):
+    llm_base_url: str
+    llm_api_key_masked: str
+    llm_enabled: bool
+    llm_model: str
+    custom_focus_prompt: str
+    telegram_bot_token_masked: str
+    telegram_chat_id: str
+    feishu_webhook_url: str
+    smtp_host: str
+    smtp_port: int
+    smtp_user: str
+    smtp_password_masked: str
+    smtp_to: str
+
+
+class RuntimeSettingsUpdate(BaseModel):
+    llm_base_url: str | None = None
+    llm_api_key: str | None = None
+    llm_model: str | None = None
+    custom_focus_prompt: str | None = None
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
+    feishu_webhook_url: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int | None = None
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_to: str | None = None
+
+
+class LLMTestOut(BaseModel):
+    ok: bool
+    model: str
+    latency_ms: int
+    message: str

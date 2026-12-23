@@ -148,6 +148,14 @@ async def mark_all_read(
     return MarkAllReadOut(updated_count=len(rows))
 
 
+@router.post("/reweave-recent", response_model=MarkAllReadOut)
+async def reweave_recent_items(
+    limit: int = Query(default=8, ge=1, le=20), db: AsyncSession = Depends(get_db)
+) -> MarkAllReadOut:
+    count = await ingestion_service.reweave_recent(db, limit=limit)
+    return MarkAllReadOut(updated_count=count)
+
+
 @router.post("/{item_id}/reweave", response_model=ItemOut)
 async def reweave_item(item_id: str, db: AsyncSession = Depends(get_db)) -> ItemOut:
     try:

@@ -3,11 +3,12 @@ import json
 import logging
 import math
 import re
+import time
 from typing import Any
 
 import httpx
 
-from app.config import settings
+from app.services.runtime_settings import runtime_settings_service
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,44 @@ def _extract_json_block(raw: str) -> dict[str, Any]:
 class WeaveEngine:
     """AI intelligence pipeline with OpenAI-compatible LLM + resilient heuristic fallback."""
 
+    def _llm_cfg(self) -> tuple[bool, str, str, str, str]:
+        cfg = runtime_settings_service.get_cached()
+        api_key = str(cfg.get("llm_api_key") or "").strip()
+        base_url = str(cfg.get("llm_base_url") or "https://api.openai.com/v1").strip()
+        model = str(cfg.get("llm_model") or "gpt-4o-mini").strip()
+        focus = str(cfg.get("custom_focus_prompt") or "").strip()
+        return bool(api_key), base_url, api_key, model, focus
+
+    async def test_connection(self) -> dict[str, Any]:
+        enabled, base_url, api_key, model, _ = self._llm_cfg()
+        if not enabled:
+            return {
+                "ok": False,
+                "model": model,
+                "latency_ms": 0,
+                "message": "尚未配置 LLM API Key（当前运行在内置启发式降级模式）",
+            }
+        endpoint = base_url.rstrip("/") + "/chat/completions"
+        t0 = time.perf_counter()
+        try:
+            async with httpx.AsyncClient(timeout=20) as client:
+                resp = await client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": model,
+                        "max_tokens": 16,
+                        "messages": [{"role": "user", "content": "Reply with OK"}],
+                    },
+                )
+                resp.raise_for_status()
+                reply = resp.json()["choices"][0]["message"]["content"].strip()
+            ms = int((time.perf_counter() - t0) * 1000)
+            return {"ok": True, "model": model, "latency_ms": ms, "message": f"连通成功 ({ms}ms)：{reply[:40]}"}
+        except Exception as exc:
+            ms = int((time.perf_counter() - t0) * 1000)
+            return {"ok": False, "model": model, "latency_ms": ms, "message": f"连接失败：{exc}"}
+
     async def weave_item(
         self,
         *,
@@ -102,7 +141,8 @@ class WeaveEngine:
         source_weight: float = 1.0,
         extra_meta: dict[str, Any] | None = None,
     ) -> WeaveOutput:
-        if settings.llm_enabled:
+        enabled, base_url, api_key, model, focus = self._llm_cfg()
+        if enabled:
             try:
                 return await self._weave_with_llm(
                     title=title,
@@ -111,6 +151,10 @@ class WeaveEngine:
                     channel_name=channel_name,
                     source_name=source_name,
                     extra_meta=extra_meta or {},
+                    base_url=base_url,
+                    api_key=api_key,
+                    model=model,
+                    focus_prompt=focus,
                 )
             except Exception as exc:
                 logger.warning("LLM weave failed, falling back to heuristic: %s", exc)
@@ -133,11 +177,18 @@ class WeaveEngine:
         channel_name: str,
         source_name: str,
         extra_meta: dict[str, Any],
+        base_url: str,
+        api_key: str,
+        model: str,
+        focus_prompt: str,
     ) -> WeaveOutput:
-        endpoint = settings.llm_base_url.rstrip("/") + "/chat/completions"
+        endpoint = base_url.rstrip("/") + "/chat/completions"
+        personal_hint = f"\n读者自定义关注偏好：{focus_prompt}\n" if focus_prompt else ""
         system_prompt = (
             "你是 Loom（织讯）的个人高信噪比情报编织引擎。你的读者关注科技、AI与推理、金融宏观、加密货币，"
-            "也可能拓展至游戏与滑雪等个人兴趣。请对给定资讯进行精准降噪与结构化提炼，严格输出 JSON 对象，包含字段：\n"
+            "也可能拓展至游戏与滑雪等个人兴趣。"
+            + personal_hint
+            + "请对给定资讯进行精准降噪与结构化提炼，严格输出 JSON 对象，包含字段：\n"
             '- "title_zh": 简洁有力的中文标题（若原文已是清晰中文可直接优化保留）\n'
             '- "tldr": 1-2 句高密度核心结论（中文，60-120字）\n'
             '- "key_points": 2-4 条结构化要点数组（中文，每条不超过 50 字）\n'
@@ -159,11 +210,11 @@ class WeaveEngine:
             resp = await client.post(
                 endpoint,
                 headers={
-                    "Authorization": f"Bearer {settings.llm_api_key}",
+                    "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": settings.llm_model,
+                    "model": model,
                     "temperature": 0.25,
                     "messages": [
                         {"role": "system", "content": system_prompt},
@@ -191,7 +242,7 @@ class WeaveEngine:
             tags=[str(t)[:32] for t in (parsed.get("tags") or [])][:4],
             sentiment=sentiment,
             reading_minutes=max(1, min(20, int(parsed.get("reading_minutes", 3)))),
-            llm_model=settings.llm_model,
+            llm_model=model,
             used_llm=True,
         )
 
@@ -298,9 +349,10 @@ class WeaveEngine:
             for it in top_items[:5]
         ]
 
-        if settings.llm_enabled:
+        enabled, base_url, api_key, model, _ = self._llm_cfg()
+        if enabled:
             try:
-                endpoint = settings.llm_base_url.rstrip("/") + "/chat/completions"
+                endpoint = base_url.rstrip("/") + "/chat/completions"
                 brief_input = "\n".join(
                     f"- [{h['channel_name']} | 信号分 {h['signal_score']}] {h['title']}：{h['summary']}"
                     for h in highlights
@@ -309,11 +361,11 @@ class WeaveEngine:
                     resp = await client.post(
                         endpoint,
                         headers={
-                            "Authorization": f"Bearer {settings.llm_api_key}",
+                            "Authorization": f"Bearer {api_key}",
                             "Content-Type": "application/json",
                         },
                         json={
-                            "model": settings.llm_model,
+                            "model": model,
                             "temperature": 0.3,
                             "messages": [
                                 {
@@ -336,7 +388,7 @@ class WeaveEngine:
                         "executive_summary": str(parsed.get("executive_summary") or ""),
                         "highlights": highlights,
                         "cross_domain_thread": str(parsed.get("cross_domain_thread") or ""),
-                        "llm_model": settings.llm_model,
+                        "llm_model": model,
                     }
             except Exception as exc:
                 logger.warning("LLM digest synthesis failed, using heuristic: %s", exc)
