@@ -44,7 +44,10 @@ class RSSAdapter(BaseAdapter):
         limit = int(config.get("limit", 12))
 
         headers: dict[str, str] = {
-            "User-Agent": "LoomBot/0.1 (+https://github.com/loom-reader)",
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+            ),
             "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
         }
         if etag:

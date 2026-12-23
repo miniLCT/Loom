@@ -157,3 +157,14 @@ export interface SyncResult {
   skipped_items: number;
   errors: string[];
 }
+
+export interface SyncStatus {
+  running: boolean;
+  total: number;
+  completed: number;
+  current_source: string;
+  new_items: number;
+  skipped_items: number;
+  errors_count: number;
+  last_finished_at: string | null;
+}

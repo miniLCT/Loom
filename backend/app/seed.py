@@ -118,7 +118,7 @@ STARTER_ITEMS = [
     },
     {
         "channel_slug": "finance",
-        "source_name": "FRED Macro Releases",
+        "source_name": "华尔街见闻 · 美股与科技",
         "title": "Global Liquidity Pulse: Real Yields Ease as AI Productivity Gains Offset Services Inflation",
         "title_zh": "全球流动性脉搏：AI 生产率红利缓释服务通胀，实际利率呈现温和下行",
         "url": "https://fredblog.stlouisfed.org/loom-starter-fin-05",
@@ -143,7 +143,7 @@ STARTER_ITEMS = [
     },
     {
         "channel_slug": "finance",
-        "source_name": "Financial Times Tech",
+        "source_name": "华尔街见闻 · 全球宏观快讯",
         "title": "Institutional Asset Managers Expand Tokenized Treasury Pilots for 24/7 Collateral Settlement",
         "title_zh": "传统资管巨头扩大美债代币化试点，推进 7×24 小时抵押品实时结算",
         "url": "https://www.ft.com/loom-starter-fin-06",
@@ -193,7 +193,7 @@ STARTER_ITEMS = [
     },
     {
         "channel_slug": "crypto",
-        "source_name": "The Block News",
+        "source_name": "PANews · Crypto 中文深度",
         "title": "Zero-Knowledge Prover Networks Slash Proof Generation Costs Below 1 Cent via GPU Parallelism",
         "title_zh": "零知识证明网络借助 GPU 并行优化，单笔 ZK 证明成本首次跌破 1 美分",
         "url": "https://www.theblock.co/loom-starter-crypto-08",

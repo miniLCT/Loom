@@ -15,6 +15,7 @@ import { formatRelativeTime, getScoreStyle } from "@/lib/utils";
 interface ItemCardProps {
   item: FeedItem;
   selected: boolean;
+  focused?: boolean;
   density: "editorial" | "compact";
   onOpen: (item: FeedItem) => void;
   onToggleBookmark: (item: FeedItem) => void;
@@ -24,6 +25,7 @@ interface ItemCardProps {
 export function ItemCard({
   item,
   selected,
+  focused = false,
   density,
   onOpen,
   onToggleBookmark,
@@ -39,8 +41,8 @@ export function ItemCard({
       <article
         onClick={() => onOpen(item)}
         className={`group flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border transition-all cursor-pointer ${
-          selected
-            ? "border-indigo-500/50 bg-indigo-500/[0.06]"
+          selected || focused
+            ? "border-indigo-500/55 bg-indigo-500/[0.06] ring-1 ring-indigo-500/25"
             : "border-[var(--loom-border)] bg-[var(--loom-surface)] hover:bg-[var(--loom-surface-hover)] hover:border-[var(--loom-border-strong)]"
         } ${item.user_action.is_read ? "opacity-65" : ""}`}
       >
@@ -85,8 +87,8 @@ export function ItemCard({
     <article
       onClick={() => onOpen(item)}
       className={`group relative rounded-2xl border p-4 sm:p-5 transition-all duration-150 cursor-pointer ${
-        selected
-          ? "border-indigo-500/55 bg-indigo-500/[0.05] shadow-[0_0_0_1px_rgba(129,140,248,0.2)]"
+        selected || focused
+          ? "border-indigo-500/55 bg-indigo-500/[0.05] shadow-[0_0_0_1px_rgba(129,140,248,0.22)]"
           : "border-[var(--loom-border)] bg-[var(--loom-surface)] hover:bg-[var(--loom-surface-hover)] hover:border-[var(--loom-border-strong)]"
       } ${item.user_action.is_read ? "opacity-70" : ""}`}
     >

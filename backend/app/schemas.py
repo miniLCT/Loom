@@ -91,6 +91,21 @@ class SyncResultOut(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class SyncStatusOut(BaseModel):
+    running: bool
+    total: int
+    completed: int
+    current_source: str
+    new_items: int
+    skipped_items: int
+    errors_count: int
+    last_finished_at: datetime | None = None
+
+
+class MarkAllReadOut(BaseModel):
+    updated_count: int
+
+
 # ---------- Item & Enrichment ----------
 class EnrichmentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

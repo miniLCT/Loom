@@ -8,6 +8,7 @@ import type {
   PushRule,
   Source,
   SyncResult,
+  SyncStatus,
   SystemStats,
   UserAction,
 } from "./types";
@@ -82,6 +83,7 @@ export const api = {
   deleteSource: (sourceId: string) =>
     request<void>(`/api/v1/sources/${sourceId}`, { method: "DELETE" }),
   syncAllSources: () => request<SyncResult>("/api/v1/sources/sync", { method: "POST" }),
+  getSyncStatus: () => request<SyncStatus>("/api/v1/sources/sync/status"),
   syncSingleSource: (sourceId: string) =>
     request<SyncResult>(`/api/v1/sources/${sourceId}/sync`, { method: "POST" }),
 
@@ -105,6 +107,13 @@ export const api = {
     return request<ItemListResponse>(`/api/v1/items?${qs.toString()}`);
   },
   getItem: (itemId: string) => request<FeedItem>(`/api/v1/items/${itemId}`),
+  reweaveItem: (itemId: string) =>
+    request<FeedItem>(`/api/v1/items/${itemId}/reweave`, { method: "POST" }),
+  markAllRead: (channelSlug?: string) =>
+    request<{ updated_count: number }>(
+      `/api/v1/items/mark-all-read${channelSlug ? `?channel_slug=${encodeURIComponent(channelSlug)}` : ""}`,
+      { method: "POST" }
+    ),
   updateItemAction: (itemId: string, payload: Partial<UserAction>) =>
     request<UserAction>(`/api/v1/items/${itemId}/action`, {
       method: "PATCH",

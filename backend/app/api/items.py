@@ -4,7 +4,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models import Channel, Enrichment, Item, Source, UserAction
-from app.schemas import EnrichmentOut, ItemListOut, ItemOut, UserActionOut, UserActionUpdate
+from app.schemas import (
+    EnrichmentOut,
+    ItemListOut,
+    ItemOut,
+    MarkAllReadOut,
+    UserActionOut,
+    UserActionUpdate,
+)
+from app.services.ingestion import ingestion_service
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -115,6 +123,38 @@ async def list_items(
     ]
 
     return ItemListOut(items=items_out, total=total, has_more=(offset + len(items_out)) < total)
+
+
+@router.post("/mark-all-read", response_model=MarkAllReadOut)
+async def mark_all_read(
+    channel_slug: str | None = None, db: AsyncSession = Depends(get_db)
+) -> MarkAllReadOut:
+    stmt = (
+        select(Item.id, UserAction)
+        .join(Channel, Channel.id == Item.channel_id)
+        .outerjoin(UserAction, UserAction.item_id == Item.id)
+        .where((UserAction.is_read.is_(False)) | (UserAction.id.is_(None)))
+    )
+    if channel_slug:
+        stmt = stmt.where(Channel.slug == channel_slug)
+
+    rows = (await db.execute(stmt)).all()
+    for item_id, action in rows:
+        if action:
+            action.is_read = True
+        else:
+            db.add(UserAction(item_id=item_id, is_read=True))
+    await db.commit()
+    return MarkAllReadOut(updated_count=len(rows))
+
+
+@router.post("/{item_id}/reweave", response_model=ItemOut)
+async def reweave_item(item_id: str, db: AsyncSession = Depends(get_db)) -> ItemOut:
+    try:
+        await ingestion_service.reweave_item(db, item_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return await get_item(item_id, db)
 
 
 @router.get("/{item_id}", response_model=ItemOut)

@@ -3,15 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlignJustify,
+  CheckCheck,
+  Keyboard,
   LayoutGrid,
+  Menu,
   Moon,
   RefreshCw,
   Search,
   SlidersHorizontal,
   Sun,
+  X,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import type { Channel, DailyDigest, FeedItem, Source, SystemStats } from "@/lib/types";
+import type { Channel, DailyDigest, FeedItem, Source, SyncStatus, SystemStats } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
 import { CreateChannelModal } from "./CreateChannelModal";
 import { DigestBanner } from "./DigestBanner";
@@ -35,14 +39,18 @@ export function LoomApp() {
   const [stats, setStats] = useState<SystemStats | null>(null);
 
   const [selectedItem, setSelectedItem] = useState<FeedItem | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number>(-1);
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   const [refreshingDigest, setRefreshingDigest] = useState(false);
   const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   // Sync HTML dark class
   useEffect(() => {
@@ -53,18 +61,6 @@ export function LoomApp() {
       root.classList.remove("dark");
     }
   }, [theme]);
-
-  // Cmd+K shortcut
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setShowPalette((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -78,7 +74,9 @@ export function LoomApp() {
       setStats(st);
       setApiError(null);
     } catch (err) {
-      setApiError(`无法连接 Loom 后端 API (${(err as Error).message})，请确认 FastAPI 服务正在 8000 端口运行。`);
+      setApiError(
+        `无法连接 Loom 后端 API (${(err as Error).message})，请确认 FastAPI 服务正在 8000 端口运行。`
+      );
     }
   }, []);
 
@@ -103,9 +101,10 @@ export function LoomApp() {
         min_score: activeView.type === "high_signal" ? Math.max(80, minScore) : minScore,
         bookmarked_only: activeView.type === "library",
         sort: sortMode,
-        limit: 50,
+        limit: 60,
       });
       setItems(res.items);
+      setFocusedIndex(-1);
       setApiError(null);
     } catch (err) {
       setApiError((err as Error).message);
@@ -123,46 +122,155 @@ export function LoomApp() {
     loadFeed();
   }, [loadFeed]);
 
+  // Poll live sync progress while syncing
+  useEffect(() => {
+    if (!syncing) return;
+    const interval = setInterval(() => {
+      api.getSyncStatus().then(setSyncStatus).catch(() => null);
+    }, 650);
+    return () => clearInterval(interval);
+  }, [syncing]);
+
+  const handleUpdateAction = useCallback(
+    async (
+      itemId: string,
+      patch: {
+        is_read?: boolean;
+        is_bookmarked?: boolean;
+        interest_vote?: number;
+        personal_note?: string;
+      }
+    ) => {
+      const updated = await api.updateItemAction(itemId, patch);
+      setItems((prev) =>
+        prev.map((it) => (it.id === itemId ? { ...it, user_action: updated } : it))
+      );
+      setSelectedItem((prev) =>
+        prev && prev.id === itemId ? { ...prev, user_action: updated } : prev
+      );
+      loadMeta();
+    },
+    [loadMeta]
+  );
+
+  const handleOpenItem = useCallback(
+    (item: FeedItem) => {
+      setSelectedItem(item);
+      if (!item.user_action.is_read) {
+        handleUpdateAction(item.id, { is_read: true });
+      }
+    },
+    [handleUpdateAction]
+  );
+
+  const handleReweave = async (itemId: string) => {
+    const refreshed = await api.reweaveItem(itemId);
+    setItems((prev) => prev.map((it) => (it.id === itemId ? refreshed : it)));
+    setSelectedItem(refreshed);
+  };
+
+  // Global keyboard shortcuts: Cmd+K, J/K, Enter, B, M, O, ?
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowPalette((prev) => !prev);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isTyping || showPalette || showCreateChannel) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "?") {
+        setShowShortcuts((v) => !v);
+        return;
+      }
+
+      if (activeView.type === "sources" || activeView.type === "push" || items.length === 0) return;
+
+      if (key === "j") {
+        e.preventDefault();
+        setFocusedIndex((idx) => Math.min(items.length - 1, idx + 1));
+      } else if (key === "k") {
+        e.preventDefault();
+        setFocusedIndex((idx) => Math.max(0, idx - 1));
+      } else if (key === "enter" && focusedIndex >= 0 && items[focusedIndex]) {
+        e.preventDefault();
+        handleOpenItem(items[focusedIndex]);
+      } else if (key === "b") {
+        const active = selectedItem || (focusedIndex >= 0 ? items[focusedIndex] : null);
+        if (active) {
+          e.preventDefault();
+          handleUpdateAction(active.id, { is_bookmarked: !active.user_action.is_bookmarked });
+        }
+      } else if (key === "m") {
+        const active = selectedItem || (focusedIndex >= 0 ? items[focusedIndex] : null);
+        if (active) {
+          e.preventDefault();
+          handleUpdateAction(active.id, { is_read: !active.user_action.is_read });
+        }
+      } else if (key === "o") {
+        const active = selectedItem || (focusedIndex >= 0 ? items[focusedIndex] : null);
+        if (active) {
+          window.open(active.canonical_url, "_blank", "noopener,noreferrer");
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    activeView.type,
+    focusedIndex,
+    handleOpenItem,
+    handleUpdateAction,
+    items,
+    selectedItem,
+    showCreateChannel,
+    showPalette,
+  ]);
+
   const handleSyncNow = async () => {
     setSyncing(true);
+    setSyncStatus({
+      running: true,
+      total: sources.filter((s) => s.enabled).length,
+      completed: 0,
+      current_source: "正在连接外部丝线数据源...",
+      new_items: 0,
+      skipped_items: 0,
+      errors_count: 0,
+      last_finished_at: null,
+    });
     try {
       const res = await api.syncAllSources();
       await Promise.all([loadMeta(), loadFeed(), loadDigest(true)]);
       setSyncBanner(
         `织网同步完成：扫描 ${res.sources_processed} 个丝线源，新编织 ${res.new_items} 条情报` +
-          (res.errors.length ? `（${res.errors.length} 个外部源暂超时）` : "")
+          (res.errors.length ? `（${res.errors.length} 个源暂超时）` : "")
       );
       setTimeout(() => setSyncBanner(null), 5000);
     } catch (err) {
       setSyncBanner(`同步异常：${(err as Error).message}`);
     } finally {
       setSyncing(false);
+      setSyncStatus(null);
     }
   };
 
-  const handleUpdateAction = async (
-    itemId: string,
-    patch: {
-      is_read?: boolean;
-      is_bookmarked?: boolean;
-      interest_vote?: number;
-      personal_note?: string;
-    }
-  ) => {
-    const updated = await api.updateItemAction(itemId, patch);
-    setItems((prev) =>
-      prev.map((it) => (it.id === itemId ? { ...it, user_action: updated } : it))
-    );
-    setSelectedItem((prev) =>
-      prev && prev.id === itemId ? { ...prev, user_action: updated } : prev
-    );
-    loadMeta();
-  };
-
-  const handleOpenItem = (item: FeedItem) => {
-    setSelectedItem(item);
-    if (!item.user_action.is_read) {
-      handleUpdateAction(item.id, { is_read: true });
+  const handleMarkAllRead = async () => {
+    const channelSlug = activeView.type === "channel" ? activeView.slug : undefined;
+    const res = await api.markAllRead(channelSlug);
+    if (res.updated_count > 0) {
+      await Promise.all([loadFeed(), loadMeta()]);
+      setSyncBanner(`已将 ${res.updated_count} 条情报标为已读`);
+      setTimeout(() => setSyncBanner(null), 3000);
     }
   };
 
@@ -197,21 +305,60 @@ export function LoomApp() {
               : "推送编排";
 
   const isFeedView = activeView.type !== "sources" && activeView.type !== "push";
+  const progressPct =
+    syncStatus && syncStatus.total > 0
+      ? Math.min(100, Math.round((syncStatus.completed / syncStatus.total) * 100))
+      : 12;
 
   return (
     <div className="min-h-screen flex bg-[var(--loom-bg)] text-[var(--loom-text)]">
-      <Sidebar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        channels={channels}
-        stats={stats}
-        onOpenCreateChannel={() => setShowCreateChannel(true)}
-      />
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <Sidebar
+          activeView={activeView}
+          onSelectView={setActiveView}
+          channels={channels}
+          stats={stats}
+          onOpenCreateChannel={() => setShowCreateChannel(true)}
+        />
+      </div>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/55 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative z-10">
+            <Sidebar
+              activeView={activeView}
+              onSelectView={(v) => {
+                setActiveView(v);
+                setMobileMenuOpen(false);
+              }}
+              channels={channels}
+              stats={stats}
+              onOpenCreateChannel={() => {
+                setMobileMenuOpen(false);
+                setShowCreateChannel(true);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 min-w-0 flex flex-col">
         {/* Top Sticky Bar */}
-        <header className="sticky top-0 z-20 h-14 px-6 border-b border-[var(--loom-border)] bg-[var(--loom-bg)]/80 backdrop-blur-xl flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 h-14 px-4 sm:px-6 border-b border-[var(--loom-border)] bg-[var(--loom-bg)]/85 backdrop-blur-xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-1.5 rounded-lg border border-[var(--loom-border)] text-[var(--loom-text-secondary)] cursor-pointer"
+              aria-label="打开菜单"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
             <h1 className="text-[15px] font-semibold tracking-tight text-[var(--loom-text)] truncate">
               {headerTitle}
             </h1>
@@ -244,6 +391,14 @@ export function LoomApp() {
             </button>
 
             <button
+              onClick={() => setShowShortcuts((v) => !v)}
+              title="键盘快捷键 (?)"
+              className="hidden sm:inline-flex p-2 rounded-xl border border-[var(--loom-border)] bg-[var(--loom-surface)] text-[var(--loom-text-secondary)] hover:text-[var(--loom-text)] transition-colors cursor-pointer"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+            </button>
+
+            <button
               onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
               title="切换暗黑 / 暖纸浅色主题"
               className="p-2 rounded-xl border border-[var(--loom-border)] bg-[var(--loom-surface)] text-[var(--loom-text-secondary)] hover:text-[var(--loom-text)] transition-colors cursor-pointer"
@@ -253,8 +408,80 @@ export function LoomApp() {
           </div>
         </header>
 
+        {/* Live Sync Progress Bar */}
+        {syncing && syncStatus && (
+          <div className="border-b border-indigo-500/25 bg-indigo-500/[0.06] px-6 py-2">
+            <div className="max-w-5xl mx-auto space-y-1.5">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-indigo-300 font-medium truncate">
+                  正在编织丝线 ({syncStatus.completed}/{syncStatus.total}) ·{" "}
+                  {syncStatus.current_source || "收尾合成今日晨报..."}
+                </span>
+                <span className="font-mono-num text-[11.5px] text-indigo-400 shrink-0">
+                  +{syncStatus.new_items} 新情报 · {progressPct}%
+                </span>
+              </div>
+              <div className="h-1 w-full rounded-full bg-indigo-950/60 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-violet-400 transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Main Workspace Container */}
-        <div className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-6 space-y-5">
+        <div className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 space-y-5">
+          {showShortcuts && (
+            <div className="rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+              <div className="flex flex-wrap items-center gap-3 text-[var(--loom-text-secondary)]">
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    J / K
+                  </kbd>
+                  上下切换
+                </span>
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    Enter
+                  </kbd>
+                  展开精读
+                </span>
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    B
+                  </kbd>
+                  收藏
+                </span>
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    M
+                  </kbd>
+                  已读切换
+                </span>
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    O
+                  </kbd>
+                  打开原文
+                </span>
+                <span>
+                  <kbd className="font-mono-num px-1.5 py-0.5 rounded bg-[var(--loom-elevated)] border border-[var(--loom-border)] mr-1">
+                    ⌘K
+                  </kbd>
+                  全局搜索
+                </span>
+              </div>
+              <button
+                onClick={() => setShowShortcuts(false)}
+                className="p-1 text-[var(--loom-text-muted)] hover:text-[var(--loom-text)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {apiError && (
             <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-300">
               {apiError}
@@ -312,6 +539,14 @@ export function LoomApp() {
                       }`}
                     >
                       按最新时间
+                    </button>
+                    <button
+                      onClick={handleMarkAllRead}
+                      title="将当前视图全部标为已读"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] text-[var(--loom-text-muted)] hover:text-[var(--loom-text)] hover:bg-[var(--loom-surface)] transition-colors cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">全部已读</span>
                     </button>
                   </div>
 
@@ -378,13 +613,17 @@ export function LoomApp() {
                 </div>
               ) : (
                 <div className={density === "compact" ? "space-y-2" : "space-y-3.5"}>
-                  {items.map((item) => (
+                  {items.map((item, idx) => (
                     <ItemCard
                       key={item.id}
                       item={item}
                       selected={selectedItem?.id === item.id}
+                      focused={focusedIndex === idx}
                       density={density}
-                      onOpen={handleOpenItem}
+                      onOpen={(it) => {
+                        setFocusedIndex(idx);
+                        handleOpenItem(it);
+                      }}
                       onToggleBookmark={(it) =>
                         handleUpdateAction(it.id, {
                           is_bookmarked: !it.user_action.is_bookmarked,
@@ -408,6 +647,7 @@ export function LoomApp() {
       <ReadingDrawer
         item={selectedItem}
         onClose={() => setSelectedItem(null)}
+        onReweave={handleReweave}
         onSaveAction={handleUpdateAction}
       />
       <CreateChannelModal

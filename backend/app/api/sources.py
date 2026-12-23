@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters import adapter_registry
 from app.database import get_db
 from app.models import Channel, Item, Source
-from app.schemas import SourceCreate, SourceOut, SourceUpdate, SyncResultOut
+from app.schemas import SourceCreate, SourceOut, SourceUpdate, SyncResultOut, SyncStatusOut
 from app.services.digest import digest_service
 from app.services.ingestion import ingestion_service
 
@@ -139,6 +139,11 @@ async def delete_source(source_id: str, db: AsyncSession = Depends(get_db)) -> N
         raise HTTPException(status_code=404, detail="Source not found")
     await db.delete(src)
     await db.commit()
+
+
+@router.get("/sync/status", response_model=SyncStatusOut)
+async def get_sync_status() -> SyncStatusOut:
+    return SyncStatusOut(**ingestion_service.get_sync_status())
 
 
 @router.post("/sync", response_model=SyncResultOut)

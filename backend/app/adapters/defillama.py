@@ -35,7 +35,7 @@ class DeFiLlamaAdapter(BaseAdapter):
             change_1d = p.get("change_1d")
             if not isinstance(tvl, (int, float)) or not isinstance(change_1d, (int, float)):
                 continue
-            if tvl < min_tvl or abs(change_1d) < min_abs_change:
+            if tvl < min_tvl or abs(change_1d) < min_abs_change or abs(change_1d) > 500:
                 continue
             movers.append((abs(change_1d), p))
 

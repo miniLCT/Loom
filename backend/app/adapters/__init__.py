@@ -1,9 +1,12 @@
 from app.adapters.arxiv import ArxivAdapter
 from app.adapters.base import BaseAdapter
+from app.adapters.blockbeats import BlockBeatsAdapter
 from app.adapters.defillama import DeFiLlamaAdapter
+from app.adapters.github_trending import GitHubTrendingAdapter
 from app.adapters.hackernews import HackerNewsAdapter
 from app.adapters.huggingface import HuggingFacePapersAdapter
 from app.adapters.rss import RSSAdapter
+from app.adapters.wallstreetcn import WallstreetCNAdapter
 
 
 class AdapterRegistry:
@@ -38,3 +41,6 @@ adapter_registry.register(HackerNewsAdapter())
 adapter_registry.register(ArxivAdapter())
 adapter_registry.register(HuggingFacePapersAdapter())
 adapter_registry.register(DeFiLlamaAdapter())
+adapter_registry.register(GitHubTrendingAdapter())
+adapter_registry.register(WallstreetCNAdapter())
+adapter_registry.register(BlockBeatsAdapter())

@@ -82,6 +82,14 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
     showNotice(`已移除数据源「${src.name}」`);
   };
 
+  const SOURCE_TEMPLATES = [
+    { label: "GitHub Python AI", name: "GitHub Python Trending", adapter: "github_trending", val: "python" },
+    { label: "华尔街见闻快讯", name: "华尔街见闻 · A股与宏观", adapter: "wallstreetcn", val: "a-stock-channel" },
+    { label: "少数派", name: "少数派 Sspai", adapter: "rss", val: "https://sspai.com/feed" },
+    { label: "Reddit 滑雪", name: "Reddit r/skiing", adapter: "rss", val: "https://www.reddit.com/r/skiing/.rss" },
+    { label: "Reddit 游戏", name: "Reddit r/games", adapter: "rss", val: "https://www.reddit.com/r/games/.rss" },
+  ];
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !(channelId || channels[0]?.id)) return;
@@ -94,6 +102,10 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
         config = { query: urlOrQuery.trim() || "cat:cs.AI", max_results: 10 };
       } else if (adapterType === "hackernews") {
         config = { min_score: Number(urlOrQuery) || 120, limit: 15 };
+      } else if (adapterType === "github_trending") {
+        config = { language: urlOrQuery.trim(), since: "daily", limit: 10 };
+      } else if (adapterType === "wallstreetcn") {
+        config = { channel: urlOrQuery.trim() || "global-channel", min_importance: 1, limit: 10 };
       } else if (adapterType === "defillama") {
         config = { min_tvl_usd: 50000000, min_abs_change_1d: 6, limit: 8 };
       }
@@ -280,6 +292,26 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
               </button>
             </div>
 
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-[var(--loom-text-muted)]">快捷数据源模板（点击一键填入）：</p>
+              <div className="flex flex-wrap gap-1.5">
+                {SOURCE_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.label}
+                    type="button"
+                    onClick={() => {
+                      setName(tpl.name);
+                      setAdapterType(tpl.adapter);
+                      setUrlOrQuery(tpl.val);
+                    }}
+                    className="px-2 py-1 rounded-lg border border-[var(--loom-border)] bg-[var(--loom-elevated)] hover:border-indigo-500/40 text-[11.5px] text-[var(--loom-text-secondary)] hover:text-[var(--loom-text)] transition-colors cursor-pointer"
+                  >
+                    + {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">
@@ -307,6 +339,8 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
                   className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-3 py-2 text-[13px] text-[var(--loom-text)]"
                 >
                   <option value="rss">RSS / Atom / RSSHub</option>
+                  <option value="github_trending">GitHub Trending 开源趋势</option>
+                  <option value="wallstreetcn">华尔街见闻 7×24 快讯</option>
                   <option value="arxiv">arXiv 学术论文 API</option>
                   <option value="hackernews">Hacker News API</option>
                   <option value="huggingface">Hugging Face Daily Papers</option>
@@ -328,14 +362,22 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
               />
             </div>
 
-            {(adapterType === "rss" || adapterType === "arxiv" || adapterType === "hackernews") && (
+            {(adapterType === "rss" ||
+              adapterType === "arxiv" ||
+              adapterType === "hackernews" ||
+              adapterType === "github_trending" ||
+              adapterType === "wallstreetcn") && (
               <div>
                 <label className="block text-[12px] text-[var(--loom-text-secondary)] mb-1">
                   {adapterType === "rss"
                     ? "RSS / RSSHub 订阅地址"
                     : adapterType === "arxiv"
                       ? "arXiv 检索表达式"
-                      : "最低 HN 分数阈值"}
+                      : adapterType === "github_trending"
+                        ? "编程语言过滤（留空抓全榜，如 python / rust）"
+                        : adapterType === "wallstreetcn"
+                          ? "频道代码（global-channel / us-stock-channel / tech-channel / blockchain-channel）"
+                          : "最低 HN 分数阈值"}
                 </label>
                 <input
                   required={adapterType === "rss"}
@@ -346,7 +388,11 @@ export function SourcesStudio({ sources, channels, onRefresh }: SourcesStudioPro
                       ? "https://example.com/feed.xml"
                       : adapterType === "arxiv"
                         ? "cat:cs.AI AND reasoning"
-                        : "120"
+                        : adapterType === "github_trending"
+                          ? "python"
+                          : adapterType === "wallstreetcn"
+                            ? "global-channel"
+                            : "120"
                   }
                   className="w-full rounded-xl border border-[var(--loom-border-strong)] bg-[var(--loom-bg)] px-3 py-2 text-[13px] font-mono-num text-[var(--loom-text)]"
                 />

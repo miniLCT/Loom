@@ -7,6 +7,7 @@ import {
   Clock,
   ExternalLink,
   ListChecks,
+  RefreshCw,
   Save,
   Sparkles,
   ThumbsDown,
@@ -20,6 +21,7 @@ import { formatRelativeTime, getScoreStyle, getSentimentBadge } from "@/lib/util
 interface ReadingDrawerProps {
   item: FeedItem | null;
   onClose: () => void;
+  onReweave?: (itemId: string) => Promise<void>;
   onSaveAction: (
     itemId: string,
     patch: {
@@ -31,9 +33,10 @@ interface ReadingDrawerProps {
   ) => Promise<void>;
 }
 
-export function ReadingDrawer({ item, onClose, onSaveAction }: ReadingDrawerProps) {
+export function ReadingDrawer({ item, onClose, onReweave, onSaveAction }: ReadingDrawerProps) {
   const [note, setNote] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [reweaving, setReweaving] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
 
   useEffect(() => {
@@ -94,6 +97,24 @@ export function ReadingDrawer({ item, onClose, onSaveAction }: ReadingDrawerProp
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onReweave && (
+              <button
+                onClick={async () => {
+                  setReweaving(true);
+                  try {
+                    await onReweave(item.id);
+                  } finally {
+                    setReweaving(false);
+                  }
+                }}
+                disabled={reweaving}
+                title="拉取全文并重新 AI 编织"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] border border-[var(--loom-border)] text-[var(--loom-text-secondary)] hover:text-indigo-400 hover:border-indigo-500/35 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${reweaving ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">{reweaving ? "编织中" : "重织"}</span>
+              </button>
+            )}
             <button
               onClick={() =>
                 onSaveAction(item.id, { is_bookmarked: !item.user_action.is_bookmarked })
