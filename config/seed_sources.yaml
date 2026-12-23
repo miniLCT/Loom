@@ -34,6 +34,22 @@ channels:
     mode_group: focus
     sort_order: 4
 
+  - slug: gaming
+    name: 游戏世界
+    description: 机核深度文化、主机与 PC 大作评测、独立游戏趋势
+    color: "#FB7185"   # Coral Rose
+    icon: "gamepad-2"
+    mode_group: leisure
+    sort_order: 5
+
+  - slug: skiing
+    name: 滑雪 & 雪季
+    description: 全球粉雪预报、单双板装备评测、雪场攻略与户外动态
+    color: "#67E8F9"   # Glacier Cyan
+    icon: "mountain-snow"
+    mode_group: leisure
+    sort_order: 6
+
 sources:
   # ===== AI & 推理 =====
   - channel_slug: ai-reasoning
@@ -176,4 +192,60 @@ sources:
     weight: 1.1
     config:
       url: "https://cointelegraph.com/rss"
+      limit: 8
+
+  # ===== 游戏世界 (Leisure) =====
+  - channel_slug: gaming
+    name: 机核 GCores
+    adapter_type: rss
+    poll_interval_sec: 2400
+    weight: 1.2
+    config:
+      url: "https://www.gcores.com/rss"
+      limit: 8
+
+  - channel_slug: gaming
+    name: PC Gamer
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.1
+    config:
+      url: "https://www.pcgamer.com/rss/"
+      limit: 8
+
+  - channel_slug: gaming
+    name: IGN Games
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.05
+    config:
+      url: "https://feeds.feedburner.com/ign/games-all"
+      limit: 8
+
+  # ===== 滑雪 & 雪季 (Leisure) =====
+  - channel_slug: skiing
+    name: Powder Magazine
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.2
+    config:
+      url: "https://www.powder.com/feed"
+      limit: 8
+
+  - channel_slug: skiing
+    name: SnowBrains
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.15
+    config:
+      url: "https://snowbrains.com/feed/"
+      limit: 8
+
+  - channel_slug: skiing
+    name: SKI Magazine
+    adapter_type: rss
+    poll_interval_sec: 3600
+    weight: 1.1
+    config:
+      url: "https://www.skimag.com/feed/"
       limit: 8

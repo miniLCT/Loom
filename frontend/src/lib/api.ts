@@ -94,6 +94,7 @@ export const api = {
 
   listItems: (params: {
     channel_slug?: string;
+    mode_group?: "focus" | "leisure";
     min_score?: number;
     bookmarked_only?: boolean;
     unread_only?: boolean;
@@ -103,6 +104,7 @@ export const api = {
   }) => {
     const qs = new URLSearchParams();
     if (params.channel_slug) qs.set("channel_slug", params.channel_slug);
+    if (params.mode_group) qs.set("mode_group", params.mode_group);
     if (params.min_score && params.min_score > 0) qs.set("min_score", String(params.min_score));
     if (params.bookmarked_only) qs.set("bookmarked_only", "true");
     if (params.unread_only) qs.set("unread_only", "true");

@@ -55,9 +55,14 @@ HIGH_SIGNAL_KEYWORDS: dict[str, tuple[int, str]] = {
     "tvl": (6, "On-Chain"),
     "zero-knowledge": (8, "ZK"),
     "rollup": (6, "L2"),
-    "ski": (5, "Skiing"),
+    "ski": (6, "Skiing"),
+    "powder": (6, "Powder"),
     "snow": (5, "Outdoor"),
-    "steam": (5, "Gaming"),
+    "resort": (5, "Skiing"),
+    "steam": (6, "Gaming"),
+    "nintendo": (5, "Gaming"),
+    "indie": (5, "Indie"),
+    "rpg": (5, "Gaming"),
 }
 
 CROSS_DOMAIN_HINTS: dict[str, str] = {
@@ -65,6 +70,8 @@ CROSS_DOMAIN_HINTS: dict[str, str] = {
     "tech": "观察核心工程范式与基础设施演进，判断该技术趋势是否正在向 AI 开发栈或资本关注焦点迁移。",
     "finance": "跟踪流动性预期、科技资本开支与宏观利率变化，这些信号通常会同步传导至 AI 算力估值与加密风险资产。",
     "crypto": "观察链上资金流向与协议基本面变化，将其与宏观美元流动性及科技风险偏好交叉验证。",
+    "gaming": "从交互体验、引擎技术与独立创意视角品鉴，看看哪些游戏设计或图形/AI 技术正引领下一代娱乐趋势。",
+    "skiing": "记录雪场雪况、降雪窗口与装备测评亮点，为下一个雪季行程与选板做准备。",
 }
 
 

@@ -32,6 +32,7 @@ export function LoomApp() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [density, setDensity] = useState<"editorial" | "compact">("editorial");
   const [sortMode, setSortMode] = useState<"signal" | "latest" | "personalized">("signal");
+  const [sceneMode, setSceneMode] = useState<"all" | "focus" | "leisure">("all");
   const [minScore, setMinScore] = useState<number>(0);
 
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -106,6 +107,8 @@ export function LoomApp() {
     try {
       const res = await api.listItems({
         channel_slug: activeView.type === "channel" ? activeView.slug : undefined,
+        mode_group:
+          activeView.type === "channel" || sceneMode === "all" ? undefined : sceneMode,
         min_score: activeView.type === "high_signal" ? Math.max(80, minScore) : minScore,
         bookmarked_only: activeView.type === "library",
         sort: sortMode,
@@ -119,7 +122,7 @@ export function LoomApp() {
     } finally {
       setLoadingFeed(false);
     }
-  }, [activeView, minScore, sortMode]);
+  }, [activeView, minScore, sceneMode, sortMode]);
 
   useEffect(() => {
     loadMeta();
@@ -591,7 +594,33 @@ export function LoomApp() {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {activeView.type !== "channel" && (
+                      <div className="flex items-center rounded-lg border border-[var(--loom-border)] bg-[var(--loom-surface)] p-0.5 text-[11.5px]">
+                        {(
+                          [
+                            { id: "all", label: "全部" },
+                            { id: "focus", label: "专注" },
+                            { id: "leisure", label: "休闲" },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            onClick={() => setSceneMode(m.id)}
+                            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                              sceneMode === m.id
+                                ? m.id === "leisure"
+                                  ? "bg-sky-500/20 text-sky-300 font-medium"
+                                  : "bg-[var(--loom-elevated)] text-[var(--loom-text)] font-medium"
+                                : "text-[var(--loom-text-muted)] hover:text-[var(--loom-text)]"
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex items-center gap-1.5 text-[12px] text-[var(--loom-text-muted)]">
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       <span>阈值</span>

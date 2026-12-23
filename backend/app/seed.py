@@ -216,6 +216,55 @@ STARTER_ITEMS = [
         "reading_minutes": 4,
         "extra_meta": {},
     },
+    {
+        "channel_slug": "skiing",
+        "source_name": "Powder Magazine",
+        "title": "Early Winter Powder Outlook: Hokkaido, Alps & Rockies Snowpack Setup",
+        "title_zh": "新雪季粉雪前瞻：北海道、阿尔卑斯与落基山脉积雪格局与雪板选型",
+        "url": "https://www.powder.com/loom-starter-ski-09",
+        "author": "Powder Editorial",
+        "hours_ago": 5,
+        "raw_content": (
+            "Deep Pacific storm tracks and colder early-season air masses are building a solid base across "
+            "Niseko, Hakuba, and major North American resorts. Gear testers break down all-mountain vs powder quiver setups."
+        ),
+        "tldr": "太平洋强水汽通道与低温冷空气助力二世谷、白马及北美核心雪场早雪打底，评测团队解析全地域雪板与粉雪板组合策略。",
+        "key_points": [
+            "北海道与日本本州北部冷空气活跃，预计 1 月中旬进入黄金干粉窗口期。",
+            "腰宽 98-106mm 的轻量化全地域板成为「一板走天下」主流选择。",
+            "建议出行前结合风速与雪崩预警图层规划道外路线。",
+        ],
+        "cross_domain_insight": "周末休闲灵感：可提前锁定雪季机票与雪场通票，顺带关注轻量化碳纤维雪具新材料趋势。",
+        "signal_score": 82,
+        "tags": ["Skiing", "Powder", "Gear", "Outdoor"],
+        "sentiment": "bullish",
+        "reading_minutes": 4,
+        "extra_meta": {},
+    },
+    {
+        "channel_slug": "gaming",
+        "source_name": "机核 GCores",
+        "title": "从 AI NPC 到程序化叙事：新一代开放世界游戏的设计演进",
+        "title_zh": "从 AI NPC 到程序化叙事：新一代开放世界游戏的设计演进",
+        "url": "https://www.gcores.com/loom-starter-game-10",
+        "author": "机核编辑部",
+        "hours_ago": 4,
+        "raw_content": (
+            "探讨轻量化端侧小模型如何赋能动态 NPC 记忆、实时语音交互与分支任务生成，以及独立工作室如何在小团队规模下做出高自由度世界。"
+        ),
+        "tldr": "深度拆解端侧小模型如何赋能开放世界 NPC 长期记忆与动态叙事，助力小型独立工作室打造高自由度沉浸体验。",
+        "key_points": [
+            "端侧推理延迟压至 200ms 内后，AI 驱动的动态对话开始具备真实可玩性。",
+            "核心设计难点不在于让 NPC 无限闲聊，而在于约束叙事节奏与玩法反馈闭环。",
+            "独立游戏成为新技术玩法试验田，Steam 创意品类的爆发周期明显缩短。",
+        ],
+        "cross_domain_insight": "有趣地呼应了 AI 推理端降本趋势：端侧推理优化不仅服务生产力工具，也正在打开互动娱乐的新品类天花板。",
+        "signal_score": 83,
+        "tags": ["Gaming", "Indie", "AI-NPC"],
+        "sentiment": "breakthrough",
+        "reading_minutes": 5,
+        "extra_meta": {},
+    },
 ]
 
 

@@ -54,6 +54,7 @@ def _to_item_out(
 @router.get("", response_model=ItemListOut)
 async def list_items(
     channel_slug: str | None = None,
+    mode_group: str | None = Query(default=None, pattern=r"^(focus|leisure)$"),
     min_score: int = Query(default=0, ge=0, le=100),
     bookmarked_only: bool = False,
     unread_only: bool = False,
@@ -73,6 +74,8 @@ async def list_items(
 
     if channel_slug:
         base = base.where(Channel.slug == channel_slug)
+    if mode_group:
+        base = base.where(Channel.mode_group == mode_group)
     if min_score > 0:
         base = base.where(Enrichment.signal_score >= min_score)
     if bookmarked_only:

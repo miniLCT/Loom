@@ -1,0 +1,17 @@
+{
+  "name": "Loom · 织讯 — 个人情报与兴趣终端",
+  "short_name": "Loom",
+  "description": "高信噪比科技、AI 推理、金融、Crypto 与个人多元兴趣聚合平台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "icons": [
+    {
+      "src": "/loom-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
